@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Temeraire High School E-Library</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
+body{background:#eef2f7;padding:15px}
+h1{text-align:center;color:#0b3d91;font-size:24px}
+.sub{text-align:center;color:#666;margin-bottom:15px}
+.box{max-width:900px;margin:15px auto;background:white;padding:20px;border-radius:12px}
+input,select{width:100%;padding:12px;margin-bottom:10px;border:1px solid #ccc;border-radius:8px}
+button{background:#0b3d91;color:white;padding:13px;border:none;border-radius:8px;width:100%;font-size:16px;font-weight:bold;cursor:pointer}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.book{background:#f8fafc;border:1px solid #ddd;padding:15px;border-radius:12px}
+.book h4{color:#0b3d91;margin-bottom:6px}
+.tag{display:inline-block;background:#dbeafe;color:#0b3d91;padding:3px 8px;border-radius:20px;font-size:12px;margin:3px 3px 8px 0}
+.tag.red{background:#fee2e2;color:#991b1b}
+.tag.green{background:#dcfce7;color:#166534}
+.open{background:#dc2626;padding:11px;font-size:14px}
+.logout{background:#dc2626;width:auto;padding:9px 15px;font-size:14px;float:right}
+iframe{width:100%;height:600px;border:1px solid #ccc;border-radius:10px}
+@media(max-width:600px){.grid{grid-template-columns:1fr}iframe{height:450px}}
+</style>
+</head>
+<body>
+<h1>📚 TEMERAIRE HIGH SCHOOL</h1>
+<p class="sub">E-Library | ZIMSEC Papers, Marking Guides & Notes</p>
+
+<div class="box" id="loginBox">
+<h3>🔐 Learner Login - Registered Learners Only</h3><br>
+<input id="username" placeholder="Username e.g. learner">
+<input id="password" type="password" placeholder="Password">
+<button onclick="login()">Login to Library</button>
+<p style="margin-top:12px;color:#666;font-size:14px;text-align:center">
+Learner: learner / temeraire123<br>
+Teacher: teacher / teacher123
+</p>
+</div>
+
+<div id="library" style="display:none">
+<div class="box">
+<button class="logout" onclick="logout()">Logout</button>
+<h3 id="welcome"></h3><br>
+<input id="search" placeholder="🔍 Search e.g. Computer Science 2023" onkeyup="showBooks()">
+<select id="type" onchange="showBooks()">
+<option value="">All Types</option>
+<option>Past Paper</option>
+<option>Marking Guide</option>
+<option>Notes</option>
+<option>Textbook</option>
+</select>
+<select id="subject" onchange="showBooks()">
+<option value="">All Subjects</option>
+<option>Computer Science</option><option>Mathematics</option>
+<option>English</option><option>Science</option>
+<option>History</option><option>Geography</option>
+<option>Shona</option><option>Commerce</option><option>Biology</option><option>Chemistry</option><option>Physics</option>
+</select>
+<select id="form" onchange="showBooks()">
+<option value="">All Forms / Levels</option>
+<option>Form 4</option><option>Form 6</option>
+<option>Form 3</option><option>Form 2</option><option>Form 1</option>
+</select>
+<div class="grid" id="books"></div>
+</div>
+
+<div class="box" id="pdfBox" style="display:none">
+<h3 id="pdfTitle"></h3><br>
+<iframe id="pdfFrame"></iframe><br><br>
+<button onclick="document.getElementById('pdfBox').style.display='none'">Close PDF</button>
+</div>
+</div>
+
+<script>
+const users={
+ learner:{pass:'temeraire123',name:'Temeraire Learner',role:'Learner'},
+ teacher:{pass:'teacher123',name:'Mr Vushe',role:'Teacher'}
+};
+
+// ADD YOUR PDFs HERE - file must match PDF name you upload to GitHub
+const books=[
+{title:'Computer Science 2023 Paper 1',subject:'Computer Science',form:'Form 4',type:'Past Paper',file:'cs-2023-paper1.pdf'},
+{title:'Computer Science 2023 Paper 1 Marking Guide',subject:'Computer Science',form:'Form 4',type:'Marking Guide',file:'cs-2023-paper1-marking-guide.pdf'},
+{title:'Computer Science 2024 Paper 2',subject:'Computer Science',form:'Form 4',type:'Past Paper',file:'cs-2024-paper2.pdf'},
+{title:'Computer Science Notes Form 4',subject:'Computer Science',form:'Form 4',type:'Notes',file:'cs-notes-form4.pdf'},
+{title:'Mathematics 2023 Paper 1',subject:'Mathematics',form:'Form 4',type:'Past Paper',file:'maths-2023-paper1.pdf'},
+{title:'Mathematics 2023 Paper 1 Marking Guide',subject:'Mathematics',form:'Form 4',type:'Marking Guide',file:'maths-2023-paper1-marking-guide.pdf'},
+{title:'English 2024 Paper 1',subject:'English',form:'Form 4',type:'Past Paper',file:'english-2024-paper1.pdf'},
+{title:'Integrated Science 2023 Paper 2',subject:'Science',form:'Form 4',type:'Past Paper',file:'science-2023-paper2.pdf'},
+{title:'History 2024 Paper 1',subject:'History',form:'Form 4',type:'Past Paper',file:'history-2024-paper1.pdf'},
+{title:'Geography Notes Form 4',subject:'Geography',form:'Form 4',type:'Notes',file:'geography-notes-form4.pdf'},
+{title:'Shona 2023 Paper 1',subject:'Shona',form:'Form 4',type:'Past Paper',file:'shona-2023-paper1.pdf'},
+{title:'Commerce 2024 Paper 2 Marking Guide',subject:'Commerce',form:'Form 4',type:'Marking Guide',file:'commerce-2024-paper2-marking-guide.pdf'}
+];
+
+function login(){
+ let u=document.getElementById('username').value.trim().toLowerCase();
+ let p=document.getElementById('password').value;
+ if(users[u] && users[u].pass===p){sessionStorage.setItem('user',u);openLibrary()}
+ else alert('❌ Wrong login. Temeraire learners only.');
+}
+function openLibrary(){
+ let u=sessionStorage.getItem('user'); if(!u)return;
+ document.getElementById('loginBox').style.display='none';
+ document.getElementById('library').style.display='block';
+ document.getElementById('welcome').innerText='Welcome, '+users[u].name;
+ showBooks();
+}
+function logout(){sessionStorage.removeItem('user');location.reload()}
+function showBooks(){
+ let q=document.getElementById('search').value.toLowerCase();
+ let type=document.getElementById('type').value;
+ let sub=document.getElementById('subject').value;
+ let form=document.getElementById('form').value;
+ let html='';
+ books.forEach((b,i)=>{
+  if(q && !b.title.toLowerCase().includes(q))return;
+  if(type && b.type!==type)return;
+  if(sub && b.subject!==sub)return;
+  if(form && b.form!==form)return;
+  let color=b.type==='Marking Guide'?'green':b.type==='Past Paper'?'red':'';
+  html+=`<div class="book"><h4>📄 ${b.title}</h4>
+  <span class="tag ${color}">${b.type}</span><span class="tag">${b.subject}</span><span class="tag">${b.form}</span>
+  <button class="open" onclick="openPDF(${i})">Open PDF</button></div>`;
+ });
+ document.getElementById('books').innerHTML=html||'<p>No paper found.</p>';
+}
+function openPDF(i){
+ document.getElementById('pdfBox').style.display='block';
+ document.getElementById('pdfTitle').innerText=books[i].title;
+ document.getElementById('pdfFrame').src=books[i].file;
+ document.getElementById('pdfBox').scrollIntoView();
+}
+openLibrary();
+</script>
+</body>
+</html>
